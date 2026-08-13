@@ -3,6 +3,8 @@
 ## 📌 Module Overview
 The **Grounded GenAI Support Assistant** is Module 3 (25 Marks) of the **Zepto Data & AI Platform Capstone Project**. It implements a Retrieval-Augmented Generation (RAG) assistant that answers customer inquiries exclusively using Zepto's official policy documentation, eliminating hallucinations and providing transparent source attributions.
 
+> **Project Policy**: No screenshots, images, PDFs, slide decks, presentations, video, or audio are required or accepted anywhere in this project. All deliverables, code logic, prompt guardrails, and evaluations are 100% textual.
+
 ---
 
 ## 🏗️ RAG Architecture

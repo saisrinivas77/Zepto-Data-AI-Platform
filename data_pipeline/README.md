@@ -1,7 +1,7 @@
 # Zepto Data Engineering Pipeline (`/data_pipeline`)
 
 ## 📌 Module Overview
-The **Data Engineering Pipeline** is Module 1 of the **Zepto Data & AI Platform Capstone Project**. It implements an automated, production-grade ETL/ELT pipeline designed to scrape, clean, validate, transform, and persist catalog and pricing data for quick-commerce operational analytics.
+> **Project Policy**: No screenshots, images, PDFs, slide decks, presentations, video, or audio are required or accepted anywhere in this project. All deliverables, schemas, and verification logs are 100% textual.
 
 ---
 

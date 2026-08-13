@@ -3,6 +3,8 @@
 ## 📌 Module Overview
 The **Analytics & Machine Learning Pipeline** is Module 2 (50 Marks) of the **Zepto Data & AI Platform Capstone Project**. It builds a complete, production-grade ML workflow that predicts Zepto quick-commerce delivery times (in minutes) based on spatial distance, dark store prep time, rider experience, environmental weather, traffic density, and order basket size.
 
+> **Project Policy**: No screenshots, images, PDFs, slide decks, presentations, video, or audio are required or accepted anywhere in this project. All deliverables, exploratory findings, diagnostic breakdowns, tables, and model evaluation metrics are 100% textual.
+
 ---
 
 ## 🏗️ Analytics Workflow

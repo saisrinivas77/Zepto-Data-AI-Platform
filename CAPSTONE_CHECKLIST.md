@@ -7,6 +7,7 @@
 | **REQ-03** | Consolidated Requirements | **PASS** | Pinned dependencies without paid API locks. | [requirements.txt](file:///c:/Users/saisr/Downloads/Capstone%20Project/requirements.txt) |
 | **REQ-04** | Security & GitIgnore | **PASS** | Template `.env.example` and standard `.gitignore`. | [.gitignore](file:///c:/Users/saisr/Downloads/Capstone%20Project/.gitignore) |
 | **REQ-05** | Git Feature Branch Workflow | **PASS** | Feature branch `feature/capstone-platform` with commits merged into `main`. | Git Repository History |
+| **REQ-06** | Textual Deliverables Policy | **PASS** | Strict adherence: No screenshots, images, PDFs, slide decks, presentations, video, or audio are required or accepted. | All README & Document Artifacts |
 | **DP-01** | Web Data Scraping | **PASS** | Web scraper with headers, retries, backoff, and fallback generator. | [scraper.py](file:///c:/Users/saisr/Downloads/Capstone%20Project/data_pipeline/src/scraper.py) |
 | **DP-02** | Raw & Staging Separation | **PASS** | Raw JSON stored separately; staging table `raw_products`. | [scraper.py](file:///c:/Users/saisr/Downloads/Capstone%20Project/data_pipeline/src/scraper.py) |
 | **DP-03** | Data Cleaning Functions | **PASS** | Deduplication, currency cleaning, missing value imputation, text normalizer. | [cleaner.py](file:///c:/Users/saisr/Downloads/Capstone%20Project/data_pipeline/src/cleaner.py) |

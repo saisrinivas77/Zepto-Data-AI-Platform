@@ -8,7 +8,7 @@
 
 An end-to-end, production-grade Quick-Commerce Data & AI Engineering Platform integrating **Web Scraped Data Engineering**, **Predictive Machine Learning Analytics**, and **Grounded Zero-Hallucination GenAI Support Automation** for Zepto.
 
-> **Note on Submission Format**: Per submission guidelines, all deliverables and interpretations are 100% textual (Markdown, `.py`, `.ipynb`). No external PDFs, slide decks, or embedded screenshots/images are required for grading. Code-generated `.png` plots are persisted under `analytics/reports/` as supporting build artifacts, and all underlying statistical analyses are comprehensively documented in Markdown text below.
+> **Note on Submission Format & Project Rules**: No screenshots, images, PDFs, slide decks, presentations, video, or audio are required or accepted anywhere in this project. All deliverables, system architectures, code implementations, analytical findings, statistical metrics, and evaluations are 100% textual (Markdown, `.py`, `.ipynb`, Mermaid diagrams).
 
 ---
 
@@ -156,7 +156,7 @@ zepto-ai-ml-capstone/
 
 ## 📈 Textual Exploratory Data Analysis & Analytical Interpretation
 
-Per submission guidelines, all analytical findings below are comprehensively explained in Markdown text so that evaluation can occur strictly from the textual repository content alone. *(Code-generated supporting `.png` plots are saved in `analytics/reports/` for auditability).*
+Per strict project submission rules, **no screenshots, images, PDFs, slide decks, presentations, video, or audio are required or accepted anywhere in this project**. All analytical findings, diagnostic breakdowns, correlation matrices, and model evaluations below are comprehensively documented in pure textual Markdown so that complete evaluation occurs strictly from textual repository content alone.
 
 ---
 
@@ -368,7 +368,7 @@ git log --graph --oneline --all
 ## 🛡️ Senior Architectural Design Guarantees
 
 1. **Strictly Textual Deliverable Compliance**:
-   - Written interpretations, statistical breakdowns, tables, and architectural diagrams are 100% textual Markdown, allowing complete evaluation without relying on image assets.
+   - No screenshots, images, PDFs, slide decks, presentations, video, or audio are required or accepted anywhere in this project. All written interpretations, statistical breakdowns, tables, and architectural diagrams are 100% textual Markdown, allowing complete evaluation strictly from textual repository content.
 2. **Zero Paid API Lock-In**:
    - All embeddings (`SentenceTransformers`), vector indices (`FAISS`), and ML models execute 100% locally with zero paid API keys.
 3. **Strict Data Leakage Prevention**:
