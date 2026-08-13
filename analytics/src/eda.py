@@ -8,7 +8,7 @@ multivariate data story visualization, and EDA-stage z-score standardization che
 
 import logging
 from pathlib import Path
-from typing import Dict, Tuple
+from typing import Dict, Tuple, List
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
