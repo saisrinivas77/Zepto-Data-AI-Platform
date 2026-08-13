@@ -59,6 +59,7 @@ def test_cleaner_transformation():
     ]
     cleaned_df, metrics = clean_raw_catalog_data(sample_raw)
     assert metrics["duplicates_removed"] == 1
+    assert "price_anomalies_flagged" in metrics
     assert len(cleaned_df) == 1
     assert cleaned_df.iloc[0]["product_name"] == "Amul Milk"
     assert cleaned_df.iloc[0]["discount_percent"] == round(((30 - 28) / 30) * 100, 2)

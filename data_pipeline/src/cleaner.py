@@ -94,6 +94,11 @@ def clean_raw_catalog_data(raw_data: List[Dict]) -> Tuple[pd.DataFrame, Dict]:
         "scraped_category": "category_name"
     }, inplace=True)
 
+    # Calculate price anomaly metrics
+    price_anomalies = int((df_cleaned["discounted_price_inr"] > df_cleaned["mrp_inr"]).sum())
+    if price_anomalies > 0:
+        logger.warning(f"Detected {price_anomalies} price anomaly records where discounted price exceeds MRP.")
+
     final_count = len(df_cleaned)
     logger.info(f"Cleaning completed: Initial={initial_count}, Final={final_count}, Duplicates Removed={duplicates_removed}")
 
@@ -101,6 +106,7 @@ def clean_raw_catalog_data(raw_data: List[Dict]) -> Tuple[pd.DataFrame, Dict]:
         "initial_record_count": initial_count,
         "final_record_count": final_count,
         "duplicates_removed": int(duplicates_removed),
+        "price_anomalies_flagged": price_anomalies,
         "missing_categories_imputed": int(df["scraped_category"].eq("General Essentials").sum()),
         "missing_ratings_imputed": int(df["customer_rating"].isna().sum())
     }
