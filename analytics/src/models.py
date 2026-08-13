@@ -46,3 +46,8 @@ def get_candidate_pipelines(seed: int = 42) -> Dict[str, Pipeline]:
 
     logger.info(f"Initialized {len(models)} candidate ML pipelines.")
     return models
+
+
+def get_model_pipeline_names() -> list:
+    """Return list of candidate model names for performance tracking."""
+    return ["Baseline_LinearRegression", "Ridge_Regression", "Random_Forest", "Gradient_Boosting"]
