@@ -9,7 +9,7 @@ import logging
 import os
 import re
 from pathlib import Path
-from typing import Dict, List
+from typing import Dict, List, Tuple
 
 logger = logging.getLogger(__name__)
 
@@ -67,6 +67,5 @@ def load_policy_documents(docs_dir: str = "support_assistant/documents/") -> Lis
 
 
 if __name__ == "__main__":
-    from typing import Tuple
     docs = load_policy_documents()
     print(f"Loaded {len(docs)} documents.")
