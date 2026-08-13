@@ -11,6 +11,8 @@ import os
 from pathlib import Path
 from typing import Dict, Tuple
 import joblib
+import matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import seaborn as sns
 import numpy as np

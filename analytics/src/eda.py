@@ -8,6 +8,8 @@ and exports publication-quality PNG charts into analytics/reports/.
 import logging
 from pathlib import Path
 from typing import Dict
+import matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import seaborn as sns
 import pandas as pd
