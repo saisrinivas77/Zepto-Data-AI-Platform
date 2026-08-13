@@ -11,7 +11,7 @@ import joblib
 from analytics.src.data_loader import generate_zepto_delivery_dataset, get_dataset_summary
 from analytics.src.feature_engineering import add_engineered_features
 from analytics.src.preprocessing import clean_analytics_data, build_preprocessor, prepare_features_and_target
-from analytics.src.models import get_candidate_pipelines
+from analytics.src.models import get_candidate_pipelines, get_model_pipeline_names
 from analytics.src.evaluate import compute_regression_metrics, train_and_evaluate_all_models, save_best_model
 
 
@@ -83,3 +83,9 @@ def test_model_persistence_and_inference(sample_delivery_df):
         
         assert len(preds) == 5
         assert np.all(preds > 0)
+
+
+def test_model_pipeline_names():
+    names = get_model_pipeline_names()
+    assert len(names) == 4
+    assert "Ridge_Regression" in names
