@@ -32,6 +32,13 @@ USER QUESTION:
 
 GROUNDED ANSWER:"""
 
+FALLBACK_DISCLAIMER = "I am sorry, but the provided Zepto policy documents do not contain information regarding this topic."
+
+
+def is_fallback_response(answer: str) -> bool:
+    """Check if the model response represents an out-of-scope fallback disclaimer."""
+    return FALLBACK_DISCLAIMER.lower() in answer.lower()
+
 
 class GroundedRAGChain:
     """Grounded RAG Pipeline for Zepto Policy Queries."""

@@ -97,6 +97,8 @@ def test_grounded_rag_chain_supported_query(rag_components):
     assert "refund" in res["answer"].lower() or "bank" in res["answer"].lower() or "business days" in res["answer"].lower() or "according" in res["answer"].lower()
 
 
+from support_assistant.src.rag_chain import GroundedRAGChain, is_fallback_response
+
 def test_grounded_rag_chain_unsupported_query(rag_components):
     _, _, _, vector_store, _, _ = rag_components
     embedder = FastTestEmbedder()
@@ -105,3 +107,4 @@ def test_grounded_rag_chain_unsupported_query(rag_components):
     
     res = strict_rag.answer_query("What is the weather on Mars?")
     assert "do not contain information" in res["answer"]
+    assert is_fallback_response(res["answer"]) is True
