@@ -1,0 +1,48 @@
+name: Zepto Data & AI Platform CI
+
+on:
+  push:
+    branches: [ main, feature/* ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Set up Python 3.10
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.10'
+
+      - name: Cache dependencies
+        uses: actions/cache@v3
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-${{ hashFiles('requirements.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-pip-
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run Data Pipeline Tests
+        run: |
+          python -m pytest data_pipeline/tests/
+
+      - name: Run Analytics & ML Pipeline Tests
+        run: |
+          python -m pytest analytics/tests/
+
+      - name: Run Support Assistant RAG Tests
+        run: |
+          python -m pytest support_assistant/tests/
+
+      - name: Execute End-to-End Pipelines
+        run: |
+          python data_pipeline/src/pipeline.py
+          python analytics/src/pipeline.py
