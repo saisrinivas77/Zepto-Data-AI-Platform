@@ -1,105 +1,101 @@
 """
-Zepto Vector Store & Indexing Module.
+Zepto ChromaDB Vector Store Module (/support_assistant).
 
-Manages vector search index using FAISS or NumPy cosine similarity matrix with local persistence.
+Embeds documents using sentence-transformers/all-MiniLM-L6-v2 and stores them in ChromaDB.
+Performs semantic k-NN vector retrieval.
 """
 
-import json
 import logging
 import os
 from pathlib import Path
 from typing import Dict, List, Tuple
-import numpy as np
+import chromadb
+from sentence_transformers import SentenceTransformer
 
-logger = logging.getLogger(__name__)
+logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
+logger = logging.getLogger("VectorStore")
 
 
-class ZeptoVectorStore:
-    """Vector database implementation with FAISS / NumPy cosine fallback."""
+class ZeptoChromaVectorStore:
+    """ChromaDB Vector Store Manager using sentence-transformers/all-MiniLM-L6-v2."""
 
-    def __init__(self, embedding_dim: int = 384):
-        self.embedding_dim = embedding_dim
-        self.vectors = np.empty((0, embedding_dim), dtype=np.float32)
-        self.chunks = []  # List of chunk dicts
-        self.faiss_index = None
+    def __init__(self, collection_name: str = "zepto_policies", persist_dir: str = "support_assistant/data/chroma"):
+        self.persist_dir = Path(persist_dir)
+        self.persist_dir.mkdir(parents=True, exist_ok=True)
+        
+        # Initialize sentence-transformers model
+        self.embedder = SentenceTransformer("all-MiniLM-L6-v2")
+        
+        # Initialize ChromaDB Ephemeral/Persistent client
+        self.client = chromadb.PersistentClient(path=str(self.persist_dir))
+        self.collection = self.client.get_or_create_collection(name=collection_name)
 
-    def add_chunks(self, chunks: List[Dict], embeddings: np.ndarray):
-        """Add text chunks and corresponding embedding vectors to vector store."""
-        if len(chunks) == 0:
-            return
+    def load_and_index_documents(self, docs_dir: str = "support_assistant/documents/"):
+        """Load all 8 corpus documents from txt/md files and index into ChromaDB."""
+        docs_path = Path(docs_dir)
+        if not docs_path.exists():
+            logger.error(f"Documents directory {docs_dir} not found.")
+            return 0
 
-        self.chunks.extend(chunks)
-        if self.vectors.shape[0] == 0:
-            self.vectors = embeddings
-        else:
-            self.vectors = np.vstack([self.vectors, embeddings])
+        files = sorted(list(docs_path.glob("doc_*.txt")) + list(docs_path.glob("doc_*.md")))
+        if not files:
+            files = sorted(list(docs_path.glob("*.txt")) + list(docs_path.glob("*.md")))
 
-        # Try building FAISS Index if faiss-cpu is installed
-        try:
-            import faiss
-            self.faiss_index = faiss.IndexFlatIP(self.embedding_dim)
-            self.faiss_index.add(self.vectors)
-            logger.info(f"Populated FAISS IndexFlatIP with {self.vectors.shape[0]} vectors.")
-        except Exception:
-            self.faiss_index = None
-            logger.info(f"FAISS not available. Using NumPy Cosine Vector Store ({self.vectors.shape[0]} vectors).")
+        documents = []
+        metadatas = []
+        ids = []
 
-    def similarity_search(self, query_vector: np.ndarray, top_k: int = 3) -> List[Tuple[Dict, float]]:
-        """Perform k-NN vector search using inner product / cosine similarity."""
-        if len(self.chunks) == 0:
-            return []
+        for idx, fpath in enumerate(files, 1):
+            with open(fpath, "r", encoding="utf-8") as f:
+                content = f.read().strip()
+            
+            doc_id = f"doc_{idx:02d}"
+            documents.append(content)
+            metadatas.append({"doc_id": doc_id, "file_name": fpath.name})
+            ids.append(doc_id)
 
-        # FAISS search
-        if self.faiss_index is not None:
-            q_vec = np.ascontiguousarray([query_vector], dtype=np.float32)
-            scores, indices = self.faiss_index.search(q_vec, top_k)
-            results = []
-            for score, idx in zip(scores[0], indices[0]):
-                if idx < len(self.chunks) and idx >= 0:
-                    results.append((self.chunks[idx], float(score)))
-            return results
+        if documents:
+            embeddings = self.embedder.encode(documents).tolist()
+            # Upsert into ChromaDB
+            self.collection.upsert(
+                ids=ids,
+                documents=documents,
+                embeddings=embeddings,
+                metadatas=metadatas
+            )
+            logger.info(f"Indexed {len(documents)} documents into ChromaDB collection '{self.collection.name}'")
 
-        # NumPy Cosine Search
-        q_norm = query_vector / (np.linalg.norm(query_vector) + 1e-10)
-        sim_scores = np.dot(self.vectors, q_norm)
-        top_indices = np.argsort(sim_scores)[::-1][:top_k]
+        return len(documents)
 
-        results = []
-        for idx in top_indices:
-            results.append((self.chunks[idx], float(sim_scores[idx])))
+    def retrieve(self, query: str, top_k: int = 3) -> List[Dict]:
+        """Perform semantic cosine retrieval against ChromaDB collection."""
+        query_emb = self.embedder.encode([query]).tolist()
+        results = self.collection.query(
+            query_embeddings=query_emb,
+            n_results=top_k
+        )
 
-        return results
+        retrieved_chunks = []
+        if results and "documents" in results and results["documents"]:
+            docs = results["documents"][0]
+            ids = results["ids"][0]
+            metas = results["metadatas"][0] if "metadatas" in results else [{}] * len(docs)
+            distances = results["distances"][0] if "distances" in results else [0.0] * len(docs)
 
-    def save(self, index_dir: str = "support_assistant/models/vector_index"):
-        """Persist vector index and metadata payload locally."""
-        out_path = Path(index_dir)
-        out_path.mkdir(parents=True, exist_ok=True)
+            for d, doc_id, meta, dist in zip(docs, ids, metas, distances):
+                retrieved_chunks.append({
+                    "id": doc_id,
+                    "text": d,
+                    "metadata": meta,
+                    "distance": float(dist)
+                })
 
-        np.save(str(out_path / "vectors.npy"), self.vectors)
-        with open(out_path / "chunks.json", "w", encoding="utf-8") as f:
-            json.dump(self.chunks, f, indent=2)
+        logger.info(f"Retrieved {len(retrieved_chunks)} chunks for query: '{query}'")
+        return retrieved_chunks
 
-        logger.info(f"Persisted VectorStore ({len(self.chunks)} chunks) to {index_dir}")
 
-    def load(self, index_dir: str = "support_assistant/models/vector_index") -> bool:
-        """Load persisted index from local disk."""
-        out_path = Path(index_dir)
-        vec_file = out_path / "vectors.npy"
-        chunk_file = out_path / "chunks.json"
-
-        if not vec_file.exists() or not chunk_file.exists():
-            return False
-
-        self.vectors = np.load(str(vec_file))
-        with open(chunk_file, "r", encoding="utf-8") as f:
-            self.chunks = json.load(f)
-
-        try:
-            import faiss
-            self.faiss_index = faiss.IndexFlatIP(self.vectors.shape[1])
-            self.faiss_index.add(self.vectors)
-        except Exception:
-            self.faiss_index = None
-
-        logger.info(f"Successfully loaded VectorStore ({len(self.chunks)} chunks) from {index_dir}")
-        return True
+if __name__ == "__main__":
+    store = ZeptoChromaVectorStore()
+    store.load_and_index_documents()
+    res = store.retrieve("What is Zepto's delivery fee?")
+    print("Retrieved:", res)

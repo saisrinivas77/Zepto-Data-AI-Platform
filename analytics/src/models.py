@@ -1,53 +1,57 @@
 """
-Zepto Machine Learning Models Module.
+Zepto Candidate ML Models Module (/analytics).
 
-Defines and instantiates candidate ML model pipelines combining preprocessing
-and regression estimators.
+Defines candidate classification estimator pipelines (Logistic Regression, Decision Tree, Random Forest)
+and multivariate regression pipeline for fare prediction.
 """
 
 import logging
 from typing import Dict
-from sklearn.linear_model import LinearRegression, Ridge
-from sklearn.ensemble import RandomForestRegressor, GradientBoostingRegressor
+from sklearn.linear_model import LogisticRegression, LinearRegression
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.ensemble import RandomForestClassifier
 from sklearn.pipeline import Pipeline
 from analytics.src.preprocessing import build_preprocessor
 
-logger = logging.getLogger(__name__)
+logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
+logger = logging.getLogger("AnalyticsModels")
 
 
-def get_candidate_pipelines(seed: int = 42) -> Dict[str, Pipeline]:
+def get_candidate_classifier_pipelines(seed: int = 42) -> Dict[str, Pipeline]:
     """
-    Return dictionary of full ML model pipelines:
-    1. Baseline Linear Regression
-    2. Regularized Ridge Regression
-    3. Random Forest Regressor
-    4. Gradient Boosting Regressor
+    Return dictionary of full classification pipelines:
+    1. Logistic Regression
+    2. Decision Tree Classifier
+    3. Random Forest Classifier (with oob_score=True)
     """
     preprocessor = build_preprocessor()
 
-    models = {
-        "Baseline_LinearRegression": Pipeline([
+    classifiers = {
+        "Logistic_Regression": Pipeline([
             ("preprocessor", preprocessor),
-            ("regressor", LinearRegression())
+            ("classifier", LogisticRegression(max_iter=1000, random_state=seed))
         ]),
-        "Ridge_Regression": Pipeline([
+        "Decision_Tree": Pipeline([
             ("preprocessor", preprocessor),
-            ("regressor", Ridge(alpha=1.0, random_state=seed))
+            ("classifier", DecisionTreeClassifier(max_depth=5, random_state=seed))
         ]),
         "Random_Forest": Pipeline([
             ("preprocessor", preprocessor),
-            ("regressor", RandomForestRegressor(n_estimators=100, max_depth=12, random_state=seed, n_jobs=-1))
-        ]),
-        "Gradient_Boosting": Pipeline([
-            ("preprocessor", preprocessor),
-            ("regressor", GradientBoostingRegressor(n_estimators=120, learning_rate=0.08, max_depth=5, random_state=seed))
+            ("classifier", RandomForestClassifier(
+                n_estimators=100, max_depth=10, oob_score=True, random_state=seed, n_jobs=-1
+            ))
         ])
     }
 
-    logger.info(f"Initialized {len(models)} candidate ML pipelines.")
-    return models
+    logger.info(f"Initialized {len(classifiers)} candidate classification pipelines.")
+    return classifiers
 
 
-def get_model_pipeline_names() -> list:
-    """Return list of candidate model names for performance tracking."""
-    return ["Baseline_LinearRegression", "Ridge_Regression", "Random_Forest", "Gradient_Boosting"]
+def get_regression_pipeline() -> Pipeline:
+    """Return multivariate linear regression pipeline for fare prediction side-task."""
+    preprocessor = build_preprocessor()
+    reg_pipeline = Pipeline([
+        ("preprocessor", preprocessor),
+        ("regressor", LinearRegression())
+    ])
+    return reg_pipeline

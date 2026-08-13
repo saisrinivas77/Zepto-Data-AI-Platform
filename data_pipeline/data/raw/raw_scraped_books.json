@@ -1,0 +1,499 @@
+[
+  {
+    "title": "It's Only the Himalayas",
+    "raw_price": "\u00c2\u00a345.17",
+    "star_rating": "Two",
+    "availability": "In stock",
+    "category": "Travel"
+  },
+  {
+    "title": "Full Moon over Noah\u00e2\u0080\u0099s Ark: An Odyssey to Mount Ararat and Beyond",
+    "raw_price": "\u00c2\u00a349.43",
+    "star_rating": "Four",
+    "availability": "In stock",
+    "category": "Travel"
+  },
+  {
+    "title": "See America: A Celebration of Our National Parks & Treasured Sites",
+    "raw_price": "\u00c2\u00a348.87",
+    "star_rating": "Three",
+    "availability": "In stock",
+    "category": "Travel"
+  },
+  {
+    "title": "Vagabonding: An Uncommon Guide to the Art of Long-Term World Travel",
+    "raw_price": "\u00c2\u00a336.94",
+    "star_rating": "Two",
+    "availability": "In stock",
+    "category": "Travel"
+  },
+  {
+    "title": "Under the Tuscan Sun",
+    "raw_price": "\u00c2\u00a337.33",
+    "star_rating": "Three",
+    "availability": "In stock",
+    "category": "Travel"
+  },
+  {
+    "title": "A Summer In Europe",
+    "raw_price": "\u00c2\u00a344.34",
+    "star_rating": "Two",
+    "availability": "In stock",
+    "category": "Travel"
+  },
+  {
+    "title": "The Great Railway Bazaar",
+    "raw_price": "\u00c2\u00a330.54",
+    "star_rating": "One",
+    "availability": "In stock",
+    "category": "Travel"
+  },
+  {
+    "title": "A Year in Provence (Provence #1)",
+    "raw_price": "\u00c2\u00a356.88",
+    "star_rating": "Four",
+    "availability": "In stock",
+    "category": "Travel"
+  },
+  {
+    "title": "The Road to Little Dribbling: Adventures of an American in Britain (Notes From a Small Island #2)",
+    "raw_price": "\u00c2\u00a323.21",
+    "star_rating": "One",
+    "availability": "In stock",
+    "category": "Travel"
+  },
+  {
+    "title": "Neither Here nor There: Travels in Europe",
+    "raw_price": "\u00c2\u00a338.95",
+    "star_rating": "Three",
+    "availability": "In stock",
+    "category": "Travel"
+  },
+  {
+    "title": "1,000 Places to See Before You Die",
+    "raw_price": "\u00c2\u00a326.08",
+    "star_rating": "Five",
+    "availability": "In stock",
+    "category": "Travel"
+  },
+  {
+    "title": "Sharp Objects",
+    "raw_price": "\u00c2\u00a347.82",
+    "star_rating": "Four",
+    "availability": "In stock",
+    "category": "Mystery"
+  },
+  {
+    "title": "In a Dark, Dark Wood",
+    "raw_price": "\u00c2\u00a319.63",
+    "star_rating": "One",
+    "availability": "In stock",
+    "category": "Mystery"
+  },
+  {
+    "title": "The Past Never Ends",
+    "raw_price": "\u00c2\u00a356.50",
+    "star_rating": "Four",
+    "availability": "In stock",
+    "category": "Mystery"
+  },
+  {
+    "title": "A Murder in Time",
+    "raw_price": "\u00c2\u00a316.64",
+    "star_rating": "One",
+    "availability": "In stock",
+    "category": "Mystery"
+  },
+  {
+    "title": "The Murder of Roger Ackroyd (Hercule Poirot #4)",
+    "raw_price": "\u00c2\u00a344.10",
+    "star_rating": "Four",
+    "availability": "In stock",
+    "category": "Mystery"
+  },
+  {
+    "title": "The Last Mile (Amos Decker #2)",
+    "raw_price": "\u00c2\u00a354.21",
+    "star_rating": "Two",
+    "availability": "In stock",
+    "category": "Mystery"
+  },
+  {
+    "title": "That Darkness (Gardiner and Renner #1)",
+    "raw_price": "\u00c2\u00a313.92",
+    "star_rating": "One",
+    "availability": "In stock",
+    "category": "Mystery"
+  },
+  {
+    "title": "Tastes Like Fear (DI Marnie Rome #3)",
+    "raw_price": "\u00c2\u00a310.69",
+    "star_rating": "One",
+    "availability": "In stock",
+    "category": "Mystery"
+  },
+  {
+    "title": "A Time of Torment (Charlie Parker #14)",
+    "raw_price": "\u00c2\u00a348.35",
+    "star_rating": "Five",
+    "availability": "In stock",
+    "category": "Mystery"
+  },
+  {
+    "title": "A Study in Scarlet (Sherlock Holmes #1)",
+    "raw_price": "\u00c2\u00a316.73",
+    "star_rating": "Two",
+    "availability": "In stock",
+    "category": "Mystery"
+  },
+  {
+    "title": "Poisonous (Max Revere Novels #3)",
+    "raw_price": "\u00c2\u00a326.80",
+    "star_rating": "Three",
+    "availability": "In stock",
+    "category": "Mystery"
+  },
+  {
+    "title": "Murder at the 42nd Street Library (Raymond Ambler #1)",
+    "raw_price": "\u00c2\u00a354.36",
+    "star_rating": "Four",
+    "availability": "In stock",
+    "category": "Mystery"
+  },
+  {
+    "title": "Most Wanted",
+    "raw_price": "\u00c2\u00a335.28",
+    "star_rating": "Three",
+    "availability": "In stock",
+    "category": "Mystery"
+  },
+  {
+    "title": "Hide Away (Eve Duncan #20)",
+    "raw_price": "\u00c2\u00a311.84",
+    "star_rating": "One",
+    "availability": "In stock",
+    "category": "Mystery"
+  },
+  {
+    "title": "Boar Island (Anna Pigeon #19)",
+    "raw_price": "\u00c2\u00a359.48",
+    "star_rating": "Three",
+    "availability": "In stock",
+    "category": "Mystery"
+  },
+  {
+    "title": "The Widow",
+    "raw_price": "\u00c2\u00a327.26",
+    "star_rating": "Two",
+    "availability": "In stock",
+    "category": "Mystery"
+  },
+  {
+    "title": "Playing with Fire",
+    "raw_price": "\u00c2\u00a313.71",
+    "star_rating": "Three",
+    "availability": "In stock",
+    "category": "Mystery"
+  },
+  {
+    "title": "What Happened on Beale Street (Secrets of the South Mysteries #2)",
+    "raw_price": "\u00c2\u00a325.37",
+    "star_rating": "Five",
+    "availability": "In stock",
+    "category": "Mystery"
+  },
+  {
+    "title": "The Bachelor Girl's Guide to Murder (Herringford and Watts Mysteries #1)",
+    "raw_price": "\u00c2\u00a352.30",
+    "star_rating": "Five",
+    "availability": "In stock",
+    "category": "Mystery"
+  },
+  {
+    "title": "Delivering the Truth (Quaker Midwife Mystery #1)",
+    "raw_price": "\u00c2\u00a320.89",
+    "star_rating": "Four",
+    "availability": "In stock",
+    "category": "Mystery"
+  },
+  {
+    "title": "Tipping the Velvet",
+    "raw_price": "\u00c2\u00a353.74",
+    "star_rating": "One",
+    "availability": "In stock",
+    "category": "Historical Fiction"
+  },
+  {
+    "title": "Forever and Forever: The Courtship of Henry Longfellow and Fanny Appleton",
+    "raw_price": "\u00c2\u00a329.69",
+    "star_rating": "Three",
+    "availability": "In stock",
+    "category": "Historical Fiction"
+  },
+  {
+    "title": "A Flight of Arrows (The Pathfinders #2)",
+    "raw_price": "\u00c2\u00a355.53",
+    "star_rating": "Five",
+    "availability": "In stock",
+    "category": "Historical Fiction"
+  },
+  {
+    "title": "The House by the Lake",
+    "raw_price": "\u00c2\u00a336.95",
+    "star_rating": "One",
+    "availability": "In stock",
+    "category": "Historical Fiction"
+  },
+  {
+    "title": "Mrs. Houdini",
+    "raw_price": "\u00c2\u00a330.25",
+    "star_rating": "Five",
+    "availability": "In stock",
+    "category": "Historical Fiction"
+  },
+  {
+    "title": "The Marriage of Opposites",
+    "raw_price": "\u00c2\u00a328.08",
+    "star_rating": "Four",
+    "availability": "In stock",
+    "category": "Historical Fiction"
+  },
+  {
+    "title": "Glory over Everything: Beyond The Kitchen House",
+    "raw_price": "\u00c2\u00a345.84",
+    "star_rating": "Three",
+    "availability": "In stock",
+    "category": "Historical Fiction"
+  },
+  {
+    "title": "Love, Lies and Spies",
+    "raw_price": "\u00c2\u00a320.55",
+    "star_rating": "Two",
+    "availability": "In stock",
+    "category": "Historical Fiction"
+  },
+  {
+    "title": "A Paris Apartment",
+    "raw_price": "\u00c2\u00a339.01",
+    "star_rating": "Four",
+    "availability": "In stock",
+    "category": "Historical Fiction"
+  },
+  {
+    "title": "Lilac Girls",
+    "raw_price": "\u00c2\u00a317.28",
+    "star_rating": "Two",
+    "availability": "In stock",
+    "category": "Historical Fiction"
+  },
+  {
+    "title": "The Constant Princess (The Tudor Court #1)",
+    "raw_price": "\u00c2\u00a316.62",
+    "star_rating": "Three",
+    "availability": "In stock",
+    "category": "Historical Fiction"
+  },
+  {
+    "title": "The Invention of Wings",
+    "raw_price": "\u00c2\u00a337.34",
+    "star_rating": "One",
+    "availability": "In stock",
+    "category": "Historical Fiction"
+  },
+  {
+    "title": "World Without End (The Pillars of the Earth #2)",
+    "raw_price": "\u00c2\u00a332.97",
+    "star_rating": "Four",
+    "availability": "In stock",
+    "category": "Historical Fiction"
+  },
+  {
+    "title": "The Passion of Dolssa",
+    "raw_price": "\u00c2\u00a328.32",
+    "star_rating": "Five",
+    "availability": "In stock",
+    "category": "Historical Fiction"
+  },
+  {
+    "title": "Girl With a Pearl Earring",
+    "raw_price": "\u00c2\u00a326.77",
+    "star_rating": "One",
+    "availability": "In stock",
+    "category": "Historical Fiction"
+  },
+  {
+    "title": "Voyager (Outlander #3)",
+    "raw_price": "\u00c2\u00a321.07",
+    "star_rating": "Five",
+    "availability": "In stock",
+    "category": "Historical Fiction"
+  },
+  {
+    "title": "The Red Tent",
+    "raw_price": "\u00c2\u00a335.66",
+    "star_rating": "Five",
+    "availability": "In stock",
+    "category": "Historical Fiction"
+  },
+  {
+    "title": "The Last Painting of Sara de Vos",
+    "raw_price": "\u00c2\u00a355.55",
+    "star_rating": "Two",
+    "availability": "In stock",
+    "category": "Historical Fiction"
+  },
+  {
+    "title": "The Guernsey Literary and Potato Peel Pie Society",
+    "raw_price": "\u00c2\u00a349.53",
+    "star_rating": "One",
+    "availability": "In stock",
+    "category": "Historical Fiction"
+  },
+  {
+    "title": "Girl in the Blue Coat",
+    "raw_price": "\u00c2\u00a346.83",
+    "star_rating": "Two",
+    "availability": "In stock",
+    "category": "Historical Fiction"
+  },
+  {
+    "title": "Scott Pilgrim's Precious Little Life (Scott Pilgrim #1)",
+    "raw_price": "\u00c2\u00a352.29",
+    "star_rating": "Five",
+    "availability": "In stock",
+    "category": "Sequential Art"
+  },
+  {
+    "title": "Tsubasa: WoRLD CHRoNiCLE 2 (Tsubasa WoRLD CHRoNiCLE #2)",
+    "raw_price": "\u00c2\u00a316.28",
+    "star_rating": "One",
+    "availability": "In stock",
+    "category": "Sequential Art"
+  },
+  {
+    "title": "This One Summer",
+    "raw_price": "\u00c2\u00a319.49",
+    "star_rating": "Four",
+    "availability": "In stock",
+    "category": "Sequential Art"
+  },
+  {
+    "title": "The Nameless City (The Nameless City #1)",
+    "raw_price": "\u00c2\u00a338.16",
+    "star_rating": "Four",
+    "availability": "In stock",
+    "category": "Sequential Art"
+  },
+  {
+    "title": "Saga, Volume 5 (Saga (Collected Editions) #5)",
+    "raw_price": "\u00c2\u00a351.04",
+    "star_rating": "Two",
+    "availability": "In stock",
+    "category": "Sequential Art"
+  },
+  {
+    "title": "Rat Queens, Vol. 3: Demons (Rat Queens (Collected Editions) #11-15)",
+    "raw_price": "\u00c2\u00a350.40",
+    "star_rating": "Three",
+    "availability": "In stock",
+    "category": "Sequential Art"
+  },
+  {
+    "title": "Princess Jellyfish 2-in-1 Omnibus, Vol. 01 (Princess Jellyfish 2-in-1 Omnibus #1)",
+    "raw_price": "\u00c2\u00a313.61",
+    "star_rating": "Five",
+    "availability": "In stock",
+    "category": "Sequential Art"
+  },
+  {
+    "title": "Pop Gun War, Volume 1: Gift",
+    "raw_price": "\u00c2\u00a318.97",
+    "star_rating": "One",
+    "availability": "In stock",
+    "category": "Sequential Art"
+  },
+  {
+    "title": "Patience",
+    "raw_price": "\u00c2\u00a310.16",
+    "star_rating": "Three",
+    "availability": "In stock",
+    "category": "Sequential Art"
+  },
+  {
+    "title": "Outcast, Vol. 1: A Darkness Surrounds Him (Outcast #1)",
+    "raw_price": "\u00c2\u00a315.44",
+    "star_rating": "Four",
+    "availability": "In stock",
+    "category": "Sequential Art"
+  },
+  {
+    "title": "orange: The Complete Collection 1 (orange: The Complete Collection #1)",
+    "raw_price": "\u00c2\u00a348.41",
+    "star_rating": "One",
+    "availability": "In stock",
+    "category": "Sequential Art"
+  },
+  {
+    "title": "Lumberjanes, Vol. 2: Friendship to the Max (Lumberjanes #5-8)",
+    "raw_price": "\u00c2\u00a346.91",
+    "star_rating": "Two",
+    "availability": "In stock",
+    "category": "Sequential Art"
+  },
+  {
+    "title": "Lumberjanes, Vol. 1: Beware the Kitten Holy (Lumberjanes #1-4)",
+    "raw_price": "\u00c2\u00a345.61",
+    "star_rating": "Three",
+    "availability": "In stock",
+    "category": "Sequential Art"
+  },
+  {
+    "title": "Lumberjanes Vol. 3: A Terrible Plan (Lumberjanes #9-12)",
+    "raw_price": "\u00c2\u00a319.92",
+    "star_rating": "Two",
+    "availability": "In stock",
+    "category": "Sequential Art"
+  },
+  {
+    "title": "I Hate Fairyland, Vol. 1: Madly Ever After (I Hate Fairyland (Compilations) #1-5)",
+    "raw_price": "\u00c2\u00a329.17",
+    "star_rating": "Two",
+    "availability": "In stock",
+    "category": "Sequential Art"
+  },
+  {
+    "title": "I am a Hero Omnibus Volume 1",
+    "raw_price": "\u00c2\u00a354.63",
+    "star_rating": "Three",
+    "availability": "In stock",
+    "category": "Sequential Art"
+  },
+  {
+    "title": "Giant Days, Vol. 2 (Giant Days #5-8)",
+    "raw_price": "\u00c2\u00a322.11",
+    "star_rating": "Two",
+    "availability": "In stock",
+    "category": "Sequential Art"
+  },
+  {
+    "title": "Danganronpa Volume 1",
+    "raw_price": "\u00c2\u00a351.99",
+    "star_rating": "Four",
+    "availability": "In stock",
+    "category": "Sequential Art"
+  },
+  {
+    "title": "Codename Baboushka, Volume 1: The Conclave of Death",
+    "raw_price": "\u00c2\u00a336.72",
+    "star_rating": "Four",
+    "availability": "In stock",
+    "category": "Sequential Art"
+  },
+  {
+    "title": "Camp Midnight",
+    "raw_price": "\u00c2\u00a317.08",
+    "star_rating": "Four",
+    "availability": "In stock",
+    "category": "Sequential Art"
+  }
+]

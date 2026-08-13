@@ -1,116 +1,73 @@
 """
-Zepto Support Assistant - Streamlit Web Application.
+Zepto Grounded GenAI Support Assistant FastAPI Application (/support_assistant).
 
-Interactive user interface for querying Zepto policy documents via Grounded RAG.
+Provides POST /ask REST API endpoint serving validated Pydantic JSON responses
+orchestrated by the 3-node LangGraph StateGraph flow.
 """
 
-import sys
+import logging
 import os
+import sys
 from pathlib import Path
-import streamlit as st
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 
-# Add root directory to sys.path
+# Add module path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from support_assistant.src.document_loader import load_policy_documents
-from support_assistant.src.chunker import chunk_all_documents
-from support_assistant.src.embeddings import ZeptoEmbeddingModel
-from support_assistant.src.vector_store import ZeptoVectorStore
-from support_assistant.src.retriever import ZeptoRetriever
-from support_assistant.src.rag_chain import GroundedRAGChain
+from support_assistant.src.schema import AskRequest, AskResponse
+from support_assistant.src.graph import ZeptoSupportGraph
 
-# Configure Streamlit page layout
-st.set_page_config(
-    page_title="Zepto AI Support Assistant",
-    page_icon="⚡",
-    layout="wide"
+logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
+logger = logging.getLogger("FastAPIApp")
+
+app = FastAPI(
+    title="Zepto Grounded GenAI Support Assistant API",
+    description="Production-grade LangGraph & ChromaDB RAG API for Zepto policy support automation.",
+    version="2.0.0"
 )
 
+# Enable CORS for web UI access
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
-@st.cache_resource
-def initialize_rag_system():
-    """Initialize document loading, vector indexing, and RAG chain once at startup."""
-    docs = load_policy_documents()
-    chunks = chunk_all_documents(docs)
-    
-    embedder = ZeptoEmbeddingModel()
-    embeddings = embedder.embed_texts([c["text"] for c in chunks])
-    
-    vector_store = ZeptoVectorStore(embedding_dim=embeddings.shape[1] if len(embeddings) > 0 else 384)
-    vector_store.add_chunks(chunks, embeddings)
-    
-    retriever = ZeptoRetriever(embedder=embedder, vector_store=vector_store, similarity_threshold=0.15)
-    rag_chain = GroundedRAGChain(retriever=retriever)
-    
-    return rag_chain, len(docs), len(chunks)
+# Global graph instance
+graph_engine = ZeptoSupportGraph()
 
 
-def main():
-    st.title("⚡ Zepto AI Grounded Support Assistant")
-    st.markdown("### Official Policy & Customer Support Knowledge Engine")
-    st.caption("Ask questions about delivery SLAs, refund policies, cancellations, Zepto Pass, and quality guarantees.")
+@app.get("/")
+def health_check():
+    """Health check endpoint."""
+    return {
+        "status": "healthy",
+        "service": "Zepto Grounded GenAI Support Assistant",
+        "mock_llm_mode": os.getenv("MOCK_LLM", "1") != "0"
+    }
 
-    # Load RAG system
-    with st.spinner("Initializing Zepto Policy Vector Store..."):
-        rag_chain, doc_count, chunk_count = initialize_rag_system()
 
-    # Sidebar info
-    with st.sidebar:
-        st.header("📊 Knowledge Base Info")
-        st.metric("Loaded Policy Documents", doc_count)
-        st.metric("Indexed Vector Chunks", chunk_count)
-        st.divider()
-        st.markdown("#### ⚡ Sample Queries")
-        
-        sample_queries = [
-            "What is Zepto's delivery SLA?",
-            "How long does a refund take for UPI?",
-            "What are the benefits of Zepto Pass?",
-            "What is the return window for fresh fruits?",
-            "What is the weather on Mars?"
-        ]
-        
-        for q in sample_queries:
-            if st.button(q, key=f"btn_{q}"):
-                st.session_state["user_query"] = q
+@app.post("/ask", response_model=AskResponse)
+def ask_question(request: AskRequest):
+    """
+    POST /ask endpoint:
+    Accepts Pydantic request model {"query": str} and returns validated Pydantic response model.
+    """
+    if not request.query or not request.query.strip():
+        raise HTTPException(status_code=400, detail="Query string cannot be empty.")
 
-    # User Input
-    user_query = st.text_input(
-        "Enter your customer support question:",
-        value=st.session_state.get("user_query", ""),
-        placeholder="e.g., How do I cancel my order?",
-        key="query_input"
-    )
-
-    if st.button("Get Answer", type="primary") or user_query:
-        if not user_query.strip():
-            st.warning("Please enter a question.")
-            return
-
-        with st.spinner("Searching Zepto policy knowledge base..."):
-            res = rag_chain.answer_query(user_query)
-
-        st.subheader("💡 Grounded Answer")
-        st.markdown(res["answer"])
-
-        # Display Source Document Attribution
-        if res["sources"]:
-            st.divider()
-            st.subheader("📑 Supporting Source Documents")
-            for idx, src in enumerate(res["sources"], 1):
-                with st.expander(f"Source {idx}: {src['document_name']} ({src['category']})"):
-                    st.write(f"**Document Name:** {src['document_name']}")
-                    st.write(f"**Category:** {src['category']}")
-                    st.write(f"**Similarity Match Score:** `{src['similarity_score']:.4f}`")
-                    
-                    # Show chunk snippet
-                    chunk_snippets = [c["text"] for c in res["retrieved_chunks"] if c["metadata"].get("document_name") == src["document_name"]]
-                    if chunk_snippets:
-                        st.markdown("**Retrieved Snippet:**")
-                        st.info(chunk_snippets[0])
-        else:
-            st.info("No matching policy documents found in the database for this query.")
+    try:
+        logger.info(f"Received API query: '{request.query}'")
+        response_dict = graph_engine.run(query=request.query)
+        return AskResponse(**response_dict)
+    except Exception as e:
+        logger.error(f"Error processing query '{request.query}': {e}")
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 if __name__ == "__main__":
-    main()
+    import uvicorn
+    uvicorn.run("support_assistant.app:app", host="0.0.0.0", port=7860, reload=True)

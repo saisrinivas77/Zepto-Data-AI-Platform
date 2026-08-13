@@ -1,184 +1,169 @@
 """
-Zepto Relational Database Module using SQLAlchemy & SQLite.
+Zepto Relational Database Manager Module (/data_pipeline).
 
-Defines database schemas for normalized raw and analytics tables, handles insertions,
-runs verification queries, and validates database operations.
+Manages normalized SQLite schema creation, data insertion, and SQL query execution
+adhering to PK/FK relational design rules:
+- categories(category_id PK, category_name UNIQUE)
+- books(book_id PK, title, price_gbp, price_inr, rating, in_stock, category_id FK)
 """
 
 import logging
-from typing import Dict, List, Optional
+import sqlite3
 from pathlib import Path
-from sqlalchemy import (
-    Column, Integer, String, Float, Boolean, DateTime, ForeignKey, create_engine, select, func
-)
-from sqlalchemy.orm import declarative_base, sessionmaker, relationship
+from typing import Dict, List, Tuple
 import pandas as pd
-from datetime import datetime
 
-logger = logging.getLogger(__name__)
-Base = declarative_base()
-
-
-class RawProductRecord(Base):
-    """Raw staging table storing raw scraped product payloads."""
-    __tablename__ = "raw_products"
-
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    raw_product_id = Column(String(50), nullable=True)
-    scraped_title = Column(String(255), nullable=True)
-    scraped_category = Column(String(100), nullable=True)
-    raw_mrp = Column(String(50), nullable=True)
-    raw_price = Column(String(50), nullable=True)
-    pack_weight = Column(String(50), nullable=True)
-    stock_availability = Column(String(50), nullable=True)
-    customer_rating = Column(Float, nullable=True)
-    scraped_timestamp = Column(String(50), nullable=True)
-    inserted_at = Column(DateTime, default=datetime.utcnow)
+logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
+logger = logging.getLogger("DatabaseManager")
 
 
-class DimCategory(Base):
-    """Dimension table for product categories."""
-    __tablename__ = "dim_categories"
+class ZeptoBookDatabaseManager:
+    """SQLite Relational Database Manager for Books Catalog."""
 
-    category_id = Column(Integer, primary_key=True, autoincrement=True)
-    category_name = Column(String(100), unique=True, nullable=False)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    def __init__(self, db_path: str = "data_pipeline/data/processed/books.db"):
+        self.db_path = Path(db_path)
+        self.db_path.parent.mkdir(parents=True, exist_ok=True)
 
-    products = relationship("FactProductCleaned", back_populates="category_rel")
+    def get_connection(self) -> sqlite3.Connection:
+        """Establish and return SQLite database connection with foreign keys enabled."""
+        conn = sqlite3.connect(self.db_path)
+        conn.execute("PRAGMA foreign_keys = ON;")
+        return conn
 
-
-class FactProductCleaned(Base):
-    """Fact table containing cleaned, transformed product records."""
-    __tablename__ = "fact_products_cleaned"
-
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    product_id = Column(String(50), nullable=False)
-    product_name = Column(String(255), nullable=False)
-    category_id = Column(Integer, ForeignKey("dim_categories.category_id"), nullable=False)
-    mrp_inr = Column(Float, nullable=False)
-    discounted_price_inr = Column(Float, nullable=False)
-    discount_percent = Column(Float, nullable=False)
-    pack_weight = Column(String(50), nullable=False)
-    in_stock = Column(Boolean, nullable=False)
-    customer_rating = Column(Float, nullable=False)
-    updated_at = Column(DateTime, default=datetime.utcnow)
-
-    category_rel = relationship("DimCategory", back_populates="products")
-
-
-class ZeptoDatabaseManager:
-    """Manages SQLite database creation, table setup, data loading, and analytics queries."""
-
-    def __init__(self, db_path: str = "data_pipeline/data/processed/zepto_catalog.db"):
-        self.db_path = db_path
-        Path(self.db_path).parent.mkdir(parents=True, exist_ok=True)
-        self.engine = create_engine(f"sqlite:///{self.db_path}", echo=False)
-        self.SessionLocal = sessionmaker(bind=self.engine)
-        self.init_db()
-
-    def init_db(self):
-        """Create database tables if they do not exist."""
-        Base.metadata.create_all(bind=self.engine)
-        logger.info(f"Database schema initialized at {self.db_path}")
-
-    def insert_raw_records(self, raw_records: List[Dict]) -> int:
-        """Insert raw scraped payloads into raw_products table."""
-        session = self.SessionLocal()
+    def create_schema(self):
+        """Create normalized 2-table PK/FK SQLite relational database schema."""
+        conn = self.get_connection()
         try:
-            db_objs = []
-            for item in raw_records:
-                db_objs.append(RawProductRecord(
-                    raw_product_id=item.get("raw_product_id"),
-                    scraped_title=item.get("scraped_title"),
-                    scraped_category=item.get("scraped_category"),
-                    raw_mrp=str(item.get("raw_mrp")) if item.get("raw_mrp") else None,
-                    raw_price=str(item.get("raw_price")) if item.get("raw_price") else None,
-                    pack_weight=item.get("pack_weight"),
-                    stock_availability=item.get("stock_availability"),
-                    customer_rating=item.get("customer_rating"),
-                    scraped_timestamp=item.get("scraped_timestamp")
-                ))
-            session.add_all(db_objs)
-            session.commit()
-            count = len(db_objs)
-            logger.info(f"Inserted {count} records into raw_products staging table.")
-            return count
-        except Exception as e:
-            session.rollback()
-            logger.error(f"Failed to insert raw records: {e}")
-            raise
-        finally:
-            session.close()
-
-    def insert_cleaned_data(self, cleaned_df: pd.DataFrame) -> Dict[str, int]:
-        """Insert cleaned categories and fact product records."""
-        session = self.SessionLocal()
-        try:
-            # 1. Populate DimCategory
-            unique_categories = sorted(cleaned_df["category_name"].unique())
-            cat_map = {}
-            for cat in unique_categories:
-                cat_obj = session.query(DimCategory).filter_by(category_name=cat).first()
-                if not cat_obj:
-                    cat_obj = DimCategory(category_name=cat)
-                    session.add(cat_obj)
-                    session.flush()
-                cat_map[cat] = cat_obj.category_id
+            cursor = conn.cursor()
             
-            session.commit()
+            # Create Dimension Table: categories
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS categories (
+                    category_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    category_name TEXT UNIQUE NOT NULL
+                );
+            """)
 
-            # 2. Populate FactProductCleaned
-            fact_objs = []
-            for _, row in cleaned_df.iterrows():
-                fact_objs.append(FactProductCleaned(
-                    product_id=row["product_id"],
-                    product_name=row["product_name"],
-                    category_id=cat_map[row["category_name"]],
-                    mrp_inr=float(row["mrp_inr"]),
-                    discounted_price_inr=float(row["discounted_price_inr"]),
-                    discount_percent=float(row["discount_percent"]),
-                    pack_weight=str(row["pack_weight"]),
-                    in_stock=bool(row["in_stock"]),
-                    customer_rating=float(row["customer_rating"])
-                ))
-
-            session.add_all(fact_objs)
-            session.commit()
-
-            logger.info(f"Inserted {len(unique_categories)} categories into dim_categories.")
-            logger.info(f"Inserted {len(fact_objs)} records into fact_products_cleaned.")
-
-            return {
-                "categories_inserted": len(unique_categories),
-                "fact_records_inserted": len(fact_objs)
-            }
-        except Exception as e:
-            session.rollback()
-            logger.error(f"Error populating clean tables: {e}")
-            raise
+            # Create Fact Table: books with FK to categories
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS books (
+                    book_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    title TEXT NOT NULL,
+                    price_gbp REAL NOT NULL,
+                    price_inr REAL NOT NULL,
+                    rating INTEGER NOT NULL,
+                    in_stock INTEGER NOT NULL,
+                    category_id INTEGER NOT NULL,
+                    FOREIGN KEY (category_id) REFERENCES categories(category_id)
+                );
+            """)
+            conn.commit()
+            logger.info("Created normalized SQLite schema (categories PK -> books FK).")
         finally:
-            session.close()
+            conn.close()
 
-    def close(self):
-        """Dispose database engine connection pool."""
-        self.engine.dispose()
-
-    def run_verification_queries(self) -> Dict:
-        """Run SQL verification and aggregation queries to validate data integrity."""
-        session = self.SessionLocal()
+    def insert_cleaned_data(self, df_cleaned: pd.DataFrame) -> Tuple[int, int]:
+        """Populate categories dimension and books fact tables from cleaned DataFrame."""
+        self.create_schema()
+        
+        conn = self.get_connection()
         try:
-            raw_count = session.query(func.count(RawProductRecord.id)).scalar()
-            cat_count = session.query(func.count(DimCategory.category_id)).scalar()
-            fact_count = session.query(func.count(FactProductCleaned.id)).scalar()
-            avg_discount = session.query(func.avg(FactProductCleaned.discount_percent)).scalar() or 0.0
+            cursor = conn.cursor()
 
-            logger.info("Executed verification queries successfully.")
-            return {
-                "raw_products_count": raw_count,
-                "dim_categories_count": cat_count,
-                "fact_products_count": fact_count,
-                "average_discount_percent": round(avg_discount, 2)
-            }
+            # 1. Insert unique categories into dimension table
+            unique_categories = df_cleaned["category_name"].unique()
+            for cat in unique_categories:
+                cursor.execute("""
+                    INSERT OR IGNORE INTO categories (category_name) VALUES (?);
+                """, (cat,))
+            conn.commit()
+
+            # Map category_name to category_id
+            cursor.execute("SELECT category_id, category_name FROM categories;")
+            cat_map = {name: cid for cid, name in cursor.fetchall()}
+
+            # 2. Insert books into fact table
+            books_inserted = 0
+            for _, row in df_cleaned.iterrows():
+                cat_id = cat_map.get(row["category_name"])
+                if cat_id is not None:
+                    cursor.execute("""
+                        INSERT INTO books (title, price_gbp, price_inr, rating, in_stock, category_id)
+                        VALUES (?, ?, ?, ?, ?, ?);
+                    """, (
+                        row["title"],
+                        float(row["price_gbp"]),
+                        float(row["price_inr"]),
+                        int(row["rating"]),
+                        int(row["in_stock"]),
+                        cat_id
+                    ))
+                    books_inserted += 1
+            conn.commit()
+
+            logger.info(f"Inserted {len(cat_map)} categories and {books_inserted} books into SQLite DB.")
+            return len(cat_map), books_inserted
         finally:
-            session.close()
+            conn.close()
 
+    def run_required_queries(self) -> List[Dict]:
+        """
+        Execute the 5 required SQL queries covering:
+        SELECT/WHERE, ORDER BY, LIMIT, DISTINCT, IN/BETWEEN, and JOIN.
+        """
+        queries = [
+            {
+                "id": "Q1",
+                "name": "SELECT & WHERE (In-Stock Highly Rated Books)",
+                "sql": "SELECT book_id, title, rating, price_gbp, price_inr FROM books WHERE in_stock = 1 AND rating >= 4 LIMIT 5;"
+            },
+            {
+                "id": "Q2",
+                "name": "ORDER BY & LIMIT (Top 5 Most Expensive Books in INR)",
+                "sql": "SELECT title, price_gbp, price_inr, rating FROM books ORDER BY price_inr DESC LIMIT 5;"
+            },
+            {
+                "id": "Q3",
+                "name": "DISTINCT (Distinct Catalog Categories)",
+                "sql": "SELECT DISTINCT category_name FROM categories ORDER BY category_name ASC;"
+            },
+            {
+                "id": "Q4",
+                "name": "IN & BETWEEN (Books with 4/5 Rating and Price Between 20 and 50 GBP)",
+                "sql": "SELECT title, rating, price_gbp, price_inr FROM books WHERE rating IN (4, 5) AND price_gbp BETWEEN 20.0 AND 50.0 LIMIT 5;"
+            },
+            {
+                "id": "Q5",
+                "name": "JOIN (Top Highest-Rated Books per Category)",
+                "sql": """
+                    SELECT b.book_id, b.title, c.category_name, b.rating, b.price_gbp, b.price_inr
+                    FROM books b
+                    JOIN categories c ON b.category_id = c.category_id
+                    WHERE b.rating >= 4
+                    ORDER BY c.category_name ASC, b.rating DESC, b.price_inr DESC
+                    LIMIT 10;
+                """
+            }
+        ]
+
+        results = []
+        conn = self.get_connection()
+        try:
+            for q in queries:
+                df_res = pd.read_sql_query(q["sql"], conn)
+                results.append({
+                    "id": q["id"],
+                    "name": q["name"],
+                    "sql": q["sql"],
+                    "dataframe": df_res
+                })
+                logger.info(f"Executed SQL {q['id']} ({q['name']}) -> {len(df_res)} rows returned.")
+        finally:
+            conn.close()
+
+        return results
+
+
+if __name__ == "__main__":
+    db = ZeptoBookDatabaseManager("data_pipeline/data/processed/books.db")
+    db.create_schema()

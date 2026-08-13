@@ -1,32 +1,30 @@
 """
-Zepto Data Quality Validator Module.
+Zepto Data Quality Validator Module (/data_pipeline).
 
-Performs schema checks, missing value assertions, value range validations,
-and database insertion parity checks.
+Performs schema assertions, null percentage thresholds, numeric range validation,
+and fixed-rate currency conversion checks on cleaned books catalog data.
 """
 
 import logging
 from typing import Dict, List
 import pandas as pd
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("DataValidator")
 
 
 class DataQualityValidator:
-    """Data Quality check suite for quick-commerce catalog data."""
+    """Data Quality check suite for books catalog data."""
 
     REQUIRED_COLUMNS = [
-        "product_id", "product_name", "category_name", "mrp_inr",
-        "discounted_price_inr", "discount_percent", "pack_weight",
-        "in_stock", "customer_rating"
+        "title", "price_gbp", "price_inr", "rating", "in_stock", "category_name"
     ]
 
     @classmethod
     def validate_cleaned_dataframe(cls, df: pd.DataFrame) -> Dict:
-        """Run standard data quality checks on the cleaned dataframe."""
+        """Run data quality assertions on cleaned books DataFrame."""
         results = {"passed": True, "checks": [], "errors": []}
 
-        # 1. Required Columns Check
+        # 1. Required Columns Presence Check
         missing_cols = [col for col in cls.REQUIRED_COLUMNS if col not in df.columns]
         if missing_cols:
             results["passed"] = False
@@ -35,7 +33,7 @@ class DataQualityValidator:
         else:
             results["checks"].append({"check": "required_columns", "status": "PASS"})
 
-        # 2. Null Value Threshold Check (< 5% allowed for critical fields)
+        # 2. Null Value Threshold Check (< 5% null allowed)
         null_counts = df[cls.REQUIRED_COLUMNS].isna().sum()
         total_rows = len(df)
         high_null_cols = [col for col, count in null_counts.items() if (count / max(total_rows, 1)) > 0.05]
@@ -46,27 +44,29 @@ class DataQualityValidator:
         else:
             results["checks"].append({"check": "null_threshold", "status": "PASS"})
 
-        # 3. Numeric Range Validation (MRP >= 0, Rating between 1.0 and 5.0)
-        invalid_mrp = (df["mrp_inr"] < 0).sum()
-        invalid_rating = ((df["customer_rating"] < 1.0) | (df["customer_rating"] > 5.0)).sum()
-        if invalid_mrp > 0 or invalid_rating > 0:
+        # 3. Numeric Range Validation (price_gbp > 0, rating in 1-5, in_stock in 0,1)
+        invalid_price = (df["price_gbp"] <= 0).sum()
+        invalid_rating = ((df["rating"] < 1) | (df["rating"] > 5)).sum()
+        invalid_stock = (~df["in_stock"].isin([0, 1])).sum()
+
+        if invalid_price > 0 or invalid_rating > 0 or invalid_stock > 0:
             results["passed"] = False
-            results["errors"].append(f"Numeric out-of-range rows: MRP<0={invalid_mrp}, RatingOutOfRange={invalid_rating}")
+            results["errors"].append(
+                f"Numeric range errors: price<=0={invalid_price}, ratingOutOfRange={invalid_rating}, stockInvalid={invalid_stock}"
+            )
             results["checks"].append({"check": "numeric_ranges", "status": "FAIL"})
         else:
             results["checks"].append({"check": "numeric_ranges", "status": "PASS"})
 
-        # 4. Price Logic Check (discounted_price <= mrp)
-        invalid_prices = (df["discounted_price_inr"] > df["mrp_inr"]).sum()
-        if invalid_prices > 0:
+        # 4. Conversion Logic Assertion (price_inr == price_gbp * 105.50 rounded)
+        expected_inr = (df["price_gbp"] * 105.50).round(2)
+        conversion_mismatches = (df["price_inr"] != expected_inr).sum()
+        if conversion_mismatches > 0:
             results["passed"] = False
-            results["errors"].append(f"{invalid_prices} records have discounted_price > MRP")
-            results["checks"].append({"check": "price_logic", "status": "FAIL"})
+            results["errors"].append(f"Currency conversion mismatches (1 GBP = 105.50 INR): {conversion_mismatches}")
+            results["checks"].append({"check": "currency_conversion", "status": "FAIL"})
         else:
-            results["checks"].append({"check": "price_logic", "status": "PASS"})
+            results["checks"].append({"check": "currency_conversion", "status": "PASS"})
 
-        logger.info(f"Data Quality Validation Status: {'PASS' if results['passed'] else 'FAIL'}")
-        for check in results["checks"]:
-            logger.info(f" -> Check [{check['check']}]: {check['status']}")
-
+        logger.info(f"Data quality validation finished: Passed={results['passed']}, Errors={len(results['errors'])}")
         return results

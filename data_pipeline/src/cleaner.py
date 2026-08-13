@@ -1,8 +1,9 @@
 """
-Zepto Data Cleaner & Transformer Module.
+Zepto Data Cleaner & Transformer Module (/data_pipeline).
 
-Performs data cleaning, string normalization, numeric casting, duplicate removal,
-missing value imputation, and analytics transformation for raw product data.
+Performs cleaning, string normalization, text-to-integer star rating conversion,
+availability boolean parsing, fixed-rate currency conversion (1 GBP = 105.50 INR),
+and missing value imputation on scraped book catalog data.
 """
 
 import logging
@@ -11,17 +12,29 @@ from typing import Dict, List, Tuple
 import pandas as pd
 import numpy as np
 
-logger = logging.getLogger(__name__)
+logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
+logger = logging.getLogger("BookCleaner")
+
+# Fixed baseline conversion rate per assignment specification
+GBP_TO_INR_RATE = 105.50
+
+# Map text ratings to integers
+RATING_MAP = {
+    "one": 1,
+    "two": 2,
+    "three": 3,
+    "four": 4,
+    "five": 5
+}
 
 
-def clean_currency_string(val) -> float:
-    """Extract floating numeric price from raw currency strings like '₹ 150.00'."""
+def clean_gbp_price(val) -> float:
+    """Strip currency symbol (£) and convert raw price string to float."""
     if pd.isna(val) or val is None:
         return np.nan
     if isinstance(val, (int, float)):
         return float(val)
     
-    # Clean string
     cleaned = re.sub(r"[^\d.]", "", str(val))
     try:
         return float(cleaned) if cleaned else np.nan
@@ -29,75 +42,67 @@ def clean_currency_string(val) -> float:
         return np.nan
 
 
-def normalize_string(val: str, default: str = "Unknown") -> str:
-    """Strip whitespace and title-case raw text strings."""
-    if pd.isna(val) or val is None or not str(val).strip():
-        return default
-    return " ".join(str(val).strip().split()).title()
+def parse_star_rating(val) -> int:
+    """Convert text star rating ('One'...'Five') into integer (1-5)."""
+    if pd.isna(val) or val is None:
+        return np.nan
+    if isinstance(val, (int, float)):
+        return int(np.clip(val, 1, 5))
+    
+    val_str = str(val).strip().lower()
+    return RATING_MAP.get(val_str, np.nan)
 
 
-def clean_raw_catalog_data(raw_data: List[Dict]) -> Tuple[pd.DataFrame, Dict]:
+def parse_availability(val) -> bool:
+    """Parse availability text into boolean in_stock flag."""
+    if pd.isna(val) or val is None:
+        return False
+    return "in stock" in str(val).lower()
+
+
+def clean_raw_books_data(raw_data: List[Dict]) -> Tuple[pd.DataFrame, Dict]:
     """
-    Main data cleaning routine transforming raw dicts into a structured Pandas DataFrame.
-    Returns cleaned DataFrame and cleaning metrics dictionary.
+    Clean raw scraped book records into structured DataFrame.
+    Returns cleaned DataFrame and cleaning metrics.
     """
     df = pd.DataFrame(raw_data)
     initial_count = len(df)
-    logger.info(f"Starting data cleaning on {initial_count} raw records.")
+    logger.info(f"Starting data cleaning on {initial_count} raw book records...")
 
-    # 1. Clean String Columns
-    df["scraped_title"] = df["scraped_title"].apply(lambda x: normalize_string(x, default="Unnamed Product"))
-    df["scraped_category"] = df["scraped_category"].apply(lambda x: normalize_string(x, default="General Essentials"))
-    df["pack_weight"] = df["pack_weight"].apply(lambda x: str(x).strip().lower() if pd.notna(x) else "1 unit")
+    # 1. Clean Title String
+    df["title"] = df["title"].astype(str).str.strip()
 
-    # 2. Clean Currency & Numeric Columns
-    df["mrp_inr"] = df["raw_mrp"].apply(clean_currency_string)
-    df["discounted_price_inr"] = df["raw_price"].apply(clean_currency_string)
+    # 2. Strip currency and convert to float price_gbp
+    df["price_gbp"] = df["raw_price"].apply(clean_gbp_price)
 
-    # Impute missing MRP with discounted price if missing
-    df["mrp_inr"] = df["mrp_inr"].fillna(df["discounted_price_inr"])
-    # If both missing, impute median by category
-    category_mrp_medians = df.groupby("scraped_category")["mrp_inr"].transform("median")
-    df["mrp_inr"] = df["mrp_inr"].fillna(category_mrp_medians).fillna(50.0)
-    df["discounted_price_inr"] = df["discounted_price_inr"].fillna(df["mrp_inr"])
+    # 3. Handle missing/invalid price_gbp via median imputation (state choice: preserves volume without skew)
+    median_price_gbp = df["price_gbp"].median()
+    if pd.isna(median_price_gbp):
+        median_price_gbp = 35.00
+    missing_prices_imputed = df["price_gbp"].isna().sum()
+    df["price_gbp"] = df["price_gbp"].fillna(median_price_gbp)
 
-    # Ensure price <= MRP sanity
-    df["discounted_price_inr"] = df[["mrp_inr", "discounted_price_inr"]].min(axis=1)
+    # 4. Convert star rating text to integer (1-5)
+    df["rating"] = df["star_rating"].apply(parse_star_rating)
+    missing_ratings_imputed = df["rating"].isna().sum()
+    df["rating"] = df["rating"].fillna(3).astype(int)
 
-    # 3. Derive Discount Percentage Feature
-    df["discount_percent"] = np.where(
-        df["mrp_inr"] > 0,
-        np.round(((df["mrp_inr"] - df["discounted_price_inr"]) / df["mrp_inr"]) * 100, 2),
-        0.0
-    )
+    # 5. Parse availability into boolean in_stock
+    df["in_stock"] = df["availability"].apply(parse_availability).astype(int)
 
-    # 4. Clean Boolean / Stock Column
-    df["in_stock"] = df["stock_availability"].apply(
-        lambda x: True if pd.notna(x) and "in stock" in str(x).lower() else False
-    )
+    # 6. Clean and normalize Category name
+    df["category_name"] = df["category"].fillna("General Books").astype(str).str.strip().str.title()
 
-    # 5. Clean Customer Rating
-    df["customer_rating"] = pd.to_numeric(df["customer_rating"], errors="coerce")
-    cat_rating_medians = df.groupby("scraped_category")["customer_rating"].transform("median")
-    df["customer_rating"] = df["customer_rating"].fillna(cat_rating_medians).fillna(4.0)
-    df["customer_rating"] = df["customer_rating"].clip(1.0, 5.0)
+    # 7. Convert price_gbp to price_inr using fixed baseline rate (1 GBP = 105.50 INR)
+    df["price_inr"] = (df["price_gbp"] * GBP_TO_INR_RATE).round(2)
 
-    # 6. Remove Duplicates based on product_id and normalized title
-    dedup_cols = ["raw_product_id", "scraped_title"]
-    duplicates_removed = df.duplicated(subset=dedup_cols).sum()
-    df_cleaned = df.drop_duplicates(subset=dedup_cols, keep="first").copy()
+    # 8. Deduplicate based on title and category_name
+    duplicates_removed = df.duplicated(subset=["title", "category_name"]).sum()
+    df_cleaned = df.drop_duplicates(subset=["title", "category_name"], keep="first").copy()
 
-    # Rename final target clean columns
-    df_cleaned.rename(columns={
-        "raw_product_id": "product_id",
-        "scraped_title": "product_name",
-        "scraped_category": "category_name"
-    }, inplace=True)
-
-    # Calculate price anomaly metrics
-    price_anomalies = int((df_cleaned["discounted_price_inr"] > df_cleaned["mrp_inr"]).sum())
-    if price_anomalies > 0:
-        logger.warning(f"Detected {price_anomalies} price anomaly records where discounted price exceeds MRP.")
+    # Select final cleaned schema columns
+    final_cols = ["title", "price_gbp", "price_inr", "rating", "in_stock", "category_name"]
+    df_cleaned = df_cleaned[final_cols].reset_index(drop=True)
 
     final_count = len(df_cleaned)
     logger.info(f"Cleaning completed: Initial={initial_count}, Final={final_count}, Duplicates Removed={duplicates_removed}")
@@ -106,9 +111,19 @@ def clean_raw_catalog_data(raw_data: List[Dict]) -> Tuple[pd.DataFrame, Dict]:
         "initial_record_count": initial_count,
         "final_record_count": final_count,
         "duplicates_removed": int(duplicates_removed),
-        "price_anomalies_flagged": price_anomalies,
-        "missing_categories_imputed": int(df["scraped_category"].eq("General Essentials").sum()),
-        "missing_ratings_imputed": int(df["customer_rating"].isna().sum())
+        "missing_prices_imputed": int(missing_prices_imputed),
+        "missing_ratings_imputed": int(missing_ratings_imputed),
+        "conversion_rate_gbp_inr": GBP_TO_INR_RATE
     }
 
     return df_cleaned, metrics
+
+
+if __name__ == "__main__":
+    sample_raw = [
+        {"title": "Test Book 1", "raw_price": "£25.50", "star_rating": "Four", "availability": "In stock", "category": "Travel"},
+        {"title": "Test Book 2", "raw_price": "£40.00", "star_rating": "Five", "availability": "Out of stock", "category": "Mystery"}
+    ]
+    cleaned, m = clean_raw_books_data(sample_raw)
+    print(cleaned.head())
+    print("Metrics:", m)

@@ -1,91 +1,98 @@
 """
-Unit and Integration Tests for Zepto Analytics & Machine Learning Pipeline.
+Unit and Integration Tests for Zepto Analytics & Machine Learning Pipeline (/analytics).
 """
 
 import tempfile
+import os
 import pytest
 import pandas as pd
 import numpy as np
 import joblib
 
-from analytics.src.data_loader import generate_zepto_delivery_dataset, get_dataset_summary
-from analytics.src.feature_engineering import add_engineered_features
-from analytics.src.preprocessing import clean_analytics_data, build_preprocessor, prepare_features_and_target
-from analytics.src.models import get_candidate_pipelines, get_model_pipeline_names
-from analytics.src.evaluate import compute_regression_metrics, train_and_evaluate_all_models, save_best_model
+from analytics.src.data_loader import load_titanic_dataset, profile_dataset
+from analytics.src.eda import apply_missing_value_strategy, compute_univariate_metrics, compute_bivariate_analysis, perform_zscore_standardization_check
+from analytics.src.preprocessing import build_preprocessor, create_stratified_split
+from analytics.src.models import get_candidate_classifier_pipelines
+from analytics.src.evaluate import (
+    train_and_evaluate_classifiers,
+    evaluate_imbalance_handling,
+    tune_random_forest_hyperparameters,
+    evaluate_regression_sidetask,
+    save_and_verify_pipeline
+)
 
 
-@pytest.fixture
-def sample_delivery_df():
-    return generate_zepto_delivery_dataset(num_samples=100, seed=42)
+@pytest.fixture(scope="module")
+def titanic_data():
+    df_raw = load_titanic_dataset()
+    df_clean, summary = apply_missing_value_strategy(df_raw)
+    return df_raw, df_clean, summary
 
 
-def test_data_loader_and_summary(sample_delivery_df):
-    assert len(sample_delivery_df) >= 100
-    summary = get_dataset_summary(sample_delivery_df)
-    assert summary["target_variable"] == "actual_delivery_time_minutes"
-    assert "order_distance_km" in summary["numerical_cols"]
+def test_titanic_data_loading_and_fallback(titanic_data):
+    df_raw, df_clean, summary = titanic_data
+    assert len(df_raw) >= 800
+    assert "survived" in df_raw.columns
+    assert os.path.exists("analytics/data/titanic.csv")
 
 
-def test_feature_engineering(sample_delivery_df):
-    df_feat = add_engineered_features(sample_delivery_df)
-    assert "weather_severity_score" in df_feat.columns
-    assert "is_rush_hour" in df_feat.columns
-    assert "item_density_per_km" in df_feat.columns
-    assert "rider_exp_tier" in df_feat.columns
+def test_missing_value_thresholding_rules(titanic_data):
+    df_raw, df_clean, summary = titanic_data
+    assert "deck" not in df_clean.columns  # >30% threshold dropped
+    assert df_clean["age"].isna().sum() == 0  # Imputed median
+    assert df_clean["embarked"].isna().sum() == 0  # Dropped <5% rows
 
 
-def test_preprocessing_pipeline(sample_delivery_df):
-    df_clean = clean_analytics_data(sample_delivery_df)
-    df_feat = add_engineered_features(df_clean)
-    X, y = prepare_features_and_target(df_feat)
-    
+def test_univariate_metrics_and_skewness(titanic_data):
+    _, df_clean, _ = titanic_data
+    uni = compute_univariate_metrics(df_clean)
+    assert "outliers_count" in uni["age"]
+    assert "outliers_count" in uni["fare"]
+    assert uni["fare"]["skewness"] == "Right-skewed (Positive skew)"
+    assert uni["fare"]["mean"] > uni["fare"]["median"]
+
+
+def test_bivariate_analysis_and_correlations(titanic_data):
+    _, df_clean, _ = titanic_data
+    biv, corr, top2 = compute_bivariate_analysis(df_clean)
+    assert "by_sex" in biv
+    assert "by_pclass" in biv
+    assert corr.shape == (6, 6)
+    assert len(top2) == 2
+
+
+def test_zscore_standardization_check(titanic_data):
+    _, df_clean, _ = titanic_data
+    z_check = perform_zscore_standardization_check(df_clean)
+    assert z_check["age"]["verified"] is True
+    assert z_check["fare"]["verified"] is True
+
+
+def test_stratified_split_and_preprocessor(titanic_data):
+    _, df_clean, _ = titanic_data
+    X_train, X_test, y_train, y_test = create_stratified_split(df_clean, test_size=0.20, seed=42)
+    assert len(X_train) > len(X_test)
+
     preprocessor = build_preprocessor()
-    X_transformed = preprocessor.fit_transform(X)
-    
-    assert X_transformed.shape[0] == X.shape[0]
-    assert X_transformed.shape[1] > X.shape[1]  # Expanded by OneHotEncoder
+    X_tr_proc = preprocessor.fit_transform(X_train)
+    X_te_proc = preprocessor.transform(X_test)
+    assert X_tr_proc.shape[1] > X_train.shape[1]
 
 
-def test_model_training_and_evaluation(sample_delivery_df):
-    df_clean = clean_analytics_data(sample_delivery_df)
-    df_feat = add_engineered_features(df_clean)
-    X, y = prepare_features_and_target(df_feat)
-    
-    X_train, X_test = X.iloc[:80], X.iloc[80:]
-    y_train, y_test = y.iloc[:80], y.iloc[80:]
-    
-    candidate_models = get_candidate_pipelines()
-    df_comp, trained_models = train_and_evaluate_all_models(
-        candidate_models, X_train, y_train, X_test, y_test
-    )
-    
-    assert not df_comp.empty
-    assert "RMSE" in df_comp.columns
-    assert "R2" in df_comp.columns
+def test_classifiers_and_pipeline_serialization(titanic_data):
+    _, df_clean, _ = titanic_data
+    X_train, X_test, y_train, y_test = create_stratified_split(df_clean, test_size=0.20, seed=42)
+    pipelines = get_candidate_classifier_pipelines(seed=42)
 
-
-def test_model_persistence_and_inference(sample_delivery_df):
-    df_clean = clean_analytics_data(sample_delivery_df)
-    df_feat = add_engineered_features(df_clean)
-    X, y = prepare_features_and_target(df_feat)
-    
-    pipeline = get_candidate_pipelines()["Baseline_LinearRegression"]
-    pipeline.fit(X, y)
-    
     with tempfile.TemporaryDirectory() as tmpdir:
-        model_path = f"{tmpdir}/model.joblib"
-        save_best_model(pipeline, output_path=model_path)
-        
-        # Reload model
-        loaded_model = joblib.load(model_path)
-        preds = loaded_model.predict(X.iloc[:5])
-        
-        assert len(preds) == 5
-        assert np.all(preds > 0)
+        reports_dir = os.path.join(tmpdir, "reports")
+        df_comp, trained_models = train_and_evaluate_classifiers(
+            X_train, y_train, X_test, y_test, pipelines, out_dir=reports_dir
+        )
+        assert len(df_comp) == 3
+        assert "f1_score" in df_comp.columns
 
-
-def test_model_pipeline_names():
-    names = get_model_pipeline_names()
-    assert len(names) == 4
-    assert "Ridge_Regression" in names
+        model_path = os.path.join(tmpdir, "best_pipeline.joblib")
+        best_model = trained_models["Random_Forest"]
+        is_valid = save_and_verify_pipeline(best_model, X_test, model_path=model_path)
+        assert bool(is_valid) is True
